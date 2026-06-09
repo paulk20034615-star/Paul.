@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockTrack — Inventory Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface2: #f9f8f5;
+  --border: #e2dfd6;
+  --border2: #ccc9be;
+  --text: #1a1916;
+  --text2: #6b6860;
+  --text3: #9c9a93;
+  --accent: #2d5a3d;
+  --accent-light: #e8f2eb;
+  --accent-text: #1a3d27;
+  --warn: #92400e;
+  --warn-light: #fef3c7;
+  --warn-text: #78350f;
+  --danger: #991b1b;
+  --danger-light: #fee2e2;
+  --danger-text: #7f1d1d;
+  --info: #1e40af;
+  --info-light: #dbeafe;
+  --info-text: #1e3a8a;
+  --received-bg: #e8f2eb;
+  --received-text: #1a3d27;
+  --used-bg: #fee2e2;
+  --used-text: #7f1d1d;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+/* HEADER */
+.header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { width: 34px; height: 34px; background: var(--accent); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; }
+.brand-name { font-weight: 600; font-size: 15px; letter-spacing: -0.3px; }
+.brand-sub { font-size: 12px; color: var(--text2); margin-top: -2px; }
+.header-actions { display: flex; gap: 8px; }
+
+/* NAV TABS */
+.nav-tabs { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; gap: 0; }
+.nav-tab { padding: 12px 18px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text); transition: all 0.15s; white-space: nowrap; }
+.btn:hover { background: var(--surface2); border-color: var(--text3); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: #235030; border-color: #235030; }
+.btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+/* MAIN */
+.main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* STATS ROW */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; box-shadow: var(--shadow); }
+.stat-label { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; }
+.stat-value { font-size: 26px; font-weight: 600; margin-top: 4px; font-family: 'DM Mono', monospace; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.stat-card.c-green .stat-value { color: var(--accent); }
+.stat-card.c-warn .stat-value { color: var(--warn); }
+.stat-card.c-danger .stat-value { color: var(--danger); }
+
+/* TOOLBAR */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; }
+.toolbar-left { display: flex; align-items: center; gap: 10px; }
+.search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 6px 12px; width: 240px; }
+.search-box input { border: none; background: transparent; outline: none; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); width: 100%; }
+.search-box input::placeholder { color: var(--text3); }
+.filter-select { border: 1px solid var(--border2); background: var(--surface); border-radius: var(--radius-sm); padding: 6px 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); cursor: pointer; outline: none; }
+
+/* TABLE */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { background: var(--surface2); padding: 10px 14px; text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+thead th.num { text-align: center; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 10px 14px; vertical-align: middle; }
+td.num { text-align: center; font-family: 'DM Mono', monospace; font-size: 13px; }
+td.sno { color: var(--text3); font-size: 12px; font-family: 'DM Mono', monospace; text-align: center; }
+td.item-name { font-weight: 500; }
+
+/* BADGES */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+.badge.in-stock { background: var(--accent-light); color: var(--accent-text); }
+.badge.in-stock .badge-dot { background: var(--accent); }
+.badge.low-stock { background: var(--warn-light); color: var(--warn-text); }
+.badge.low-stock .badge-dot { background: #d97706; }
+.badge.no-stock { background: var(--danger-light); color: var(--danger-text); }
+.badge.no-stock .badge-dot { background: var(--danger); }
+.badge.tx-received { background: var(--received-bg); color: var(--received-text); }
+.badge.tx-used { background: var(--used-bg); color: var(--used-text); }
+
+/* ROW ACTIONS */
+.row-actions { display: flex; gap: 4px; justify-content: center; }
+.icon-btn { width: 28px; height: 28px; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 14px; transition: all 0.15s; }
+.icon-btn:hover { background: var(--surface2); border-color: var(--border); color: var(--text); }
+.icon-btn.danger:hover { background: var(--danger-light); color: var(--danger); }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 200; backdrop-filter: blur(2px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-md); padding: 1.5rem; width: 460px; max-width: 95vw; max-height: 90vh; overflow-y: auto; animation: slideUp 0.2s ease; }
+.modal-lg { width: 820px; }
+@keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 18px; line-height: 1; padding: 2px; }
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+.form-input { width: 100%; border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 8px 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); background: var(--surface); outline: none; transition: border-color 0.15s; }
+.form-input:focus { border-color: var(--accent); }
+.form-select { width: 100%; border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 8px 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); background: var(--surface); outline: none; cursor: pointer; }
+.form-select:focus { border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.form-error { font-size: 11px; color: var(--danger); margin-top: 4px; display: none; }
+.form-error.visible { display: block; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+/* STOCK TRANSACTION PANEL */
+.tx-layout { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+.tx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.5rem; }
+.tx-card-title { font-size: 15px; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+.tx-type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 1rem; }
+.tx-type-btn { padding: 10px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; transition: all 0.15s; color: var(--text2); }
+.tx-type-btn:hover { border-color: var(--text3); color: var(--text); }
+.tx-type-btn.active-received { border-color: var(--accent); background: var(--accent-light); color: var(--accent-text); }
+.tx-type-btn.active-used { border-color: var(--danger); background: var(--danger-light); color: var(--danger-text); }
+
+/* PRODUCT INFO PREVIEW */
+.product-preview { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 1rem; display: none; }
+.product-preview.visible { display: block; }
+.preview-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 3px 0; }
+.preview-label { color: var(--text2); }
+.preview-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+/* RECENT TX TABLE */
+.recent-tx-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.recent-tx-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.recent-tx-title { font-size: 13px; font-weight: 600; }
+
+/* HISTORY TABLE */
+.history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; }
+
+/* CARRY INFO */
+.carry-info { background: var(--info-light); color: var(--info-text); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; margin-bottom: 1rem; line-height: 1.5; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 2.5rem; color: var(--text3); }
+.empty-state p { font-size: 13px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(20px); padding: 9px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-md); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--danger); color: #fff; }
+.toast.success { background: var(--accent); color: #fff; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* PAST-MONTH LOCK */
+.past-month-notice { display:flex; align-items:flex-start; gap:14px; background:#fff8e1; border:1.5px solid #f59e0b; border-radius:var(--radius); padding:1.25rem 1.5rem; margin-bottom:1.5rem; }
+.past-month-notice .notice-icon { font-size:24px; flex-shrink:0; line-height:1; margin-top:2px; }
+.past-month-notice .notice-body { flex:1; }
+.past-month-notice .notice-title { font-size:14px; font-weight:600; color:#78350f; margin-bottom:4px; }
+.past-month-notice .notice-text { font-size:13px; color:#92400e; line-height:1.55; }
+.past-month-notice .notice-chip { display:inline-flex; align-items:center; gap:5px; background:#fef3c7; border:1px solid #f59e0b; border-radius:20px; padding:2px 10px; font-size:11px; font-weight:600; color:#78350f; margin-top:8px; }
+
+.tx-form-lock { position:relative; }
+.tx-form-lock .tx-lock-overlay { display:none; position:absolute; inset:-1px; background:rgba(249,248,245,0.82); border-radius:var(--radius); z-index:10; backdrop-filter:blur(2px); cursor:not-allowed; }
+.tx-form-lock.locked .tx-lock-overlay { display:flex; align-items:center; justify-content:center; }
+.tx-lock-msg { text-align:center; padding:2rem; }
+.tx-lock-msg .lock-icon { font-size:32px; margin-bottom:10px; }
+.tx-lock-msg p { font-size:13px; color:var(--text2); max-width:240px; margin:0 auto; line-height:1.6; }
+
+.icon-btn[disabled], .icon-btn.disabled { opacity:0.3; cursor:not-allowed; pointer-events:none; }
+.view-only-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:20px; background:#f3f4f6; border:1px solid var(--border2); font-size:10px; font-weight:600; color:var(--text3); letter-spacing:0.3px; }
+
+@media (max-width: 900px) {
+  .tx-layout { grid-template-columns: 1fr; }
+  .main { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-brand">
+    <div class="brand-icon">&#9723;</div>
+    <div>
+      <div class="brand-name">StockTrack</div>
+      <div class="brand-sub">Inventory Management</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="headerStartNewMonth" class="btn btn-sm" onclick="openCarryModal()">&#8635; Month Carry</button>
+    <button id="headerAddItem" class="btn btn-sm btn-primary" onclick="openAddModal()">+ Add Item</button>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('inventory', this)">&#128202; Inventory</div>
+  <div class="nav-tab" onclick="switchTab('transaction', this)">&#8644; Stock Transaction</div>
+  <div class="nav-tab" onclick="switchTab('history', this)">&#128203; History Log</div>
+</nav>
+
+<main class="main">
+
+  <!-- ── TAB: INVENTORY ── -->
+  <div class="tab-panel active" id="tab-inventory">
+    <!-- Past-month read-only notice (shown when browsing historical months) -->
+    <div id="pastMonthNotice" class="past-month-notice" style="display:none;">
+      <div class="notice-icon">&#128274;</div>
+      <div class="notice-body">
+        <div class="notice-title">Read-Only Month</div>
+        <div class="notice-text">
+          Stock transactions can only be entered for the current month. Previous months are available for viewing only.
+          <br><span class="notice-chip">&#128203; Viewing <span id="pastMonthNoticeLabel" style="margin-left:3px;"></span></span>
+        </div>
+      </div>
+    </div>
+    <div id="monthBanner" style="display:flex;align-items:center;justify-content:space-between;background:var(--accent-light);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:8px 14px;margin-bottom:1rem;font-size:13px;color:var(--accent-text);">
+      <span>&#128197; Viewing inventory for <strong id="monthBannerLabel"></strong></span>
+      <button id="bannerNewMonthBtn" class="btn btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="openCarryModal()">&#8635; Start New Month</button>
+    </div>
+    <div class="stats-row" id="statsRow"></div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span style="color:var(--text3);font-size:14px;">&#128269;</span>
+          <input type="text" id="searchInput" placeholder="Search items..." oninput="renderTable()">
+        </div>
+        <select class="filter-select" id="filterStatus" onchange="renderTable()">
+          <option value="">All Status</option>
+          <option value="In Stock">In Stock</option>
+          <option value="Low Stock">Low Stock</option>
+          <option value="No Stock">No Stock</option>
+        </select>
+        <select class="filter-select" id="monthFilter" onchange="(function(){ const [y,m]=this.value.split('-'); switchMonth(y,m); }).call(this)" title="Filter by month" style="min-width:160px; font-weight:500; color:var(--accent); border-color:var(--accent);">
+        </select>
+      </div>
+      <span id="rowCount" style="font-size:12px; color:var(--text3);"></span>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">S.No</th>
+              <th>Item Name</th>
+              <th class="num">Monthly<br>Required</th>
+              <th class="num">Received<br>Qty</th>
+              <th class="num">Pending<br>Qty</th>
+              <th class="num">Prev Month<br>Carry</th>
+              <th class="num">Used<br>Qty</th>
+              <th class="num">On Hand<br>Qty</th>
+              <th class="num">Status</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: STOCK TRANSACTION ── -->
+  <div class="tab-panel" id="tab-transaction">
+    <div class="tx-layout">
+
+      <!-- Form -->
+      <div class="tx-card tx-form-lock" id="txFormCard">
+        <!-- Lock overlay shown for past months -->
+        <div class="tx-lock-overlay">
+          <div class="tx-lock-msg">
+            <div class="lock-icon">&#128274;</div>
+            <p>Stock transactions can only be entered for the current month. Previous months are available for viewing only.</p>
+          </div>
+        </div>
+        <div class="tx-card-title">&#8644; New Stock Transaction</div>
+
+        <div class="form-group">
+          <label class="form-label">Select Product</label>
+          <select class="form-select" id="txProduct" onchange="onTxProductChange()">
+            <option value="">— Choose a product —</option>
+          </select>
+        </div>
+
+        <div class="product-preview" id="productPreview">
+          <div class="preview-row"><span class="preview-label">Monthly Required</span><span class="preview-val" id="pvMonthly">—</span></div>
+          <div class="preview-row"><span class="preview-label">Received Qty</span><span class="preview-val" id="pvReceived">—</span></div>
+          <div class="preview-row"><span class="preview-label">Used Qty</span><span class="preview-val" id="pvUsed">—</span></div>
+          <div class="preview-row"><span class="preview-label">Prev Month Carry</span><span class="preview-val" id="pvCarry">—</span></div>
+          <div class="preview-row" style="border-top:1px solid var(--border); margin-top:4px; padding-top:6px;">
+            <span class="preview-label" style="font-weight:600;">On-Hand Qty</span>
+            <span class="preview-val" id="pvOnHand" style="font-size:15px; color:var(--accent);">—</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Transaction Type</label>
+          <div class="tx-type-toggle">
+            <button class="tx-type-btn active-received" id="btnReceived" onclick="setTxType('Received')">&#8595; Received</button>
+            <button class="tx-type-btn" id="btnUsed" onclick="setTxType('Used')">&#8593; Used</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Quantity</label>
+          <input type="number" class="form-input" id="txQty" min="1" placeholder="Enter quantity" oninput="clearTxError()">
+          <div class="form-error" id="txQtyError"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">User Name</label>
+          <input type="text" class="form-input" id="txUser" placeholder="Enter your name">
+          <div class="form-error" id="txUserError"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Remarks <span style="color:var(--text3); font-weight:400;">(optional)</span></label>
+          <input type="text" class="form-input" id="txRemarks" placeholder="e.g. Monthly restock, office usage…">
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="processTransaction()">
+          Process Transaction
+        </button>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div>
+        <div class="recent-tx-wrap">
+          <div class="recent-tx-header">
+            <div class="recent-tx-title">&#128337; Recent Transactions</div>
+            <span id="recentTxCount" style="font-size:12px; color:var(--text3);"></span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Product</th>
+                  <th class="num">Type</th>
+                  <th class="num">Qty</th>
+                  <th>User</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="recentTxBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: HISTORY LOG ── -->
+  <div class="tab-panel" id="tab-history">
+    <div class="history-toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span style="color:var(--text3);font-size:14px;">&#128269;</span>
+          <input type="text" id="historySearch" placeholder="Search history…" oninput="renderHistory()">
+        </div>
+        <select class="filter-select" id="historyTypeFilter" onchange="renderHistory()">
+          <option value="">All Types</option>
+          <option value="Received">Received</option>
+          <option value="Used">Used</option>
+        </select>
+        <select class="filter-select" id="historyProductFilter" onchange="renderHistory()">
+          <option value="">All Products</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="historyCount" style="font-size:12px; color:var(--text3);"></span>
+        <button class="btn btn-sm" onclick="exportHistory()">&#8681; Export CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Date &amp; Time</th>
+              <th>Product</th>
+              <th class="num">Type</th>
+              <th class="num">Qty</th>
+              <th>User</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ADD / EDIT ITEM MODAL -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add New Item</div>
+      <button class="modal-close" onclick="closeModal('itemModal')">&#10005;</button>
+    </div>
+    <input type="hidden" id="editIndex" value="-1">
+    <div class="form-group">
+      <label class="form-label">Item Name</label>
+      <input type="text" class="form-input" id="fName" placeholder="e.g. Kitchen Roll Tissue">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Monthly Required Qty</label>
+        <input type="number" class="form-input" id="fMonthly" min="0" placeholder="0">
+        <div class="form-hint">Fixed baseline per month</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Previous Month Carry</label>
+        <input type="number" class="form-input" id="fCarry" min="0" placeholder="0">
+        <div class="form-hint">Leftover from last month</div>
+      </div>
+    </div>
+    <div class="carry-info" style="margin-top:0;">
+      Received and Used quantities are updated via Stock Transactions only.
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('itemModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARRY FORWARD MODAL -->
+<div class="modal-overlay" id="carryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">&#8635; New Month — Carry Forward</div>
+      <button class="modal-close" onclick="closeModal('carryModal')">&#10005;</button>
+    </div>
+    <div class="carry-info" id="carryModalInfo">
+      This starts a new month. Each item's current <strong>On-Hand Qty</strong> becomes its <strong>Previous Month Carry</strong>. Received Qty and Used Qty reset to 0.
+    </div>
+    <div id="carryPreview"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('carryModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="applyCarryForward()">Apply Carry Forward</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ITEMS_KEY = 'stocktrack_items_v3';
+const HISTORY_KEY = 'stocktrack_history_v3';
+const MONTH_KEY = 'stocktrack_month_v3';
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let items = [];
+let history = [];
+let txType = 'Received';
+
+// Active month state: { year: 2025, month: 4 } (month = 1-based)
+let activeMonth = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
+
+function monthKey(y, m) { return `${y}-${String(m).padStart(2,'0')}`; }
+function activeMonthKey() { return monthKey(activeMonth.year, activeMonth.month); }
+function activeMonthLabel() { return `${MONTH_NAMES[activeMonth.month - 1]} ${activeMonth.year}`; }
+
+function prevMonthOf(y, m) { return m === 1 ? { year: y - 1, month: 12 } : { year: y, month: m - 1 }; }
+
+function isCurrentMonth() {
+  const now = new Date();
+  return activeMonth.year === now.getFullYear() && activeMonth.month === (now.getMonth() + 1);
+}
+
+const defaultItems = [
+  { name: 'Filter Coffee Powder', monthly: 1, received: 0, carry: 1, used: 0 },
+  { name: 'Scrub', monthly: 2, received: 0, carry: 0, used: 0 },
+  { name: 'Kitchen Roll Tissue', monthly: 30, received: 18, carry: 0, used: 5 },
+  { name: 'Kitchen Sink Brush', monthly: 2, received: 0, carry: 0, used: 0 },
+  { name: 'Machine Coffee and Tea Bag', monthly: 1, received: 0, carry: 0, used: 0 },
+  { name: 'Dishwasher Detergents', monthly: 1, received: 1, carry: 0, used: 0 },
+  { name: 'Kitchen Cleaning Cloths', monthly: 2, received: 2, carry: 0, used: 0 },
+  { name: 'White Board Marker Pen with Board Duster', monthly: 5, received: 0, carry: 0, used: 0 },
+  { name: 'A4 Sheet Papers', monthly: 1, received: 0, carry: 0, used: 0 },
+  { name: 'Fold Tissue', monthly: 2, received: 0, carry: 0, used: 0 },
+  { name: 'Toilet Paper', monthly: 15, received: 12, carry: 0, used: 3 },
+  { name: 'Hand Wash Liquid', monthly: 1, received: 0, carry: 0, used: 0 },
+  { name: 'Screen Cleaner with Clothes', monthly: 5, received: 3, carry: 0, used: 0 },
+];
+
+function load() {
+  // Restore last-used month
+  try {
+    const savedMonth = localStorage.getItem(MONTH_KEY);
+    if (savedMonth) activeMonth = JSON.parse(savedMonth);
+  } catch {}
+
+  loadMonthData();
+}
+
+function loadMonthData() {
+  const mk = activeMonthKey();
+  try {
+    const s = localStorage.getItem(ITEMS_KEY + '_' + mk);
+    if (s) {
+      items = JSON.parse(s);
+    } else {
+      // First time viewing this month — inherit structure from previous month or defaults
+      const prev = prevMonthOf(activeMonth.year, activeMonth.month);
+      const prevKey = ITEMS_KEY + '_' + monthKey(prev.year, prev.month);
+      const prevRaw = localStorage.getItem(prevKey);
+      if (prevRaw) {
+        const prevItems = JSON.parse(prevRaw);
+        // Carry forward: On-Hand Qty of prev month → carry of this month; reset received/used
+        items = prevItems.map(item => ({
+          ...item,
+          carry: calcOnHandRaw(item),
+          received: 0,
+          used: 0
+        }));
+      } else {
+        items = defaultItems.map(i => ({...i}));
+      }
+      saveItems();
+    }
+  } catch { items = defaultItems.map(i => ({...i})); }
+
+  try {
+    const mk = activeMonthKey();
+    const h = localStorage.getItem(HISTORY_KEY + '_' + mk);
+    history = h ? JSON.parse(h) : [];
+  } catch { history = []; }
+}
+
+function saveItems() { try { localStorage.setItem(ITEMS_KEY + '_' + activeMonthKey(), JSON.stringify(items)); } catch {} }
+function saveHistory() { try { localStorage.setItem(HISTORY_KEY + '_' + activeMonthKey(), JSON.stringify(history)); } catch {} }
+function saveActiveMonth() { try { localStorage.setItem(MONTH_KEY, JSON.stringify(activeMonth)); } catch {} }
+
+function calcOnHandRaw(item) { return Math.max(0, (item.received||0) + (item.carry||0) - (item.used||0)); }
+
+function calcOnHand(item) { return calcOnHandRaw(item); }
+function calcPending(item) { return Math.max(0, (item.monthly||0) - (item.received||0)); }
+function getStatus(item) {
+  const oh = calcOnHand(item), m = item.monthly||0;
+  if (oh === 0) return 'No Stock';
+  if (m > 0 && oh < m * 0.2) return 'Low Stock';
+  return 'In Stock';
+}
+function badgeHtml(status) {
+  const cls = status==='In Stock' ? 'in-stock' : status==='Low Stock' ? 'low-stock' : 'no-stock';
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${status}</span>`;
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}) + ' ' + d.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+}
+
+/* ── TABS ── */
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'transaction') { applyTxLock(); populateTxDropdown(); renderRecentTx(); }
+  if (name === 'history') { populateHistoryFilters(); renderHistory(); }
+}
+
+/* ── STATS ── */
+function renderStats() {
+  const lbl = document.getElementById('monthBannerLabel');
+  if (lbl) lbl.textContent = activeMonthLabel();
+
+  // Past-month notice in inventory tab
+  const notice = document.getElementById('pastMonthNotice');
+  const noticeLabel = document.getElementById('pastMonthNoticeLabel');
+  const newMonthBtn = document.getElementById('headerStartNewMonth');
+  const addItemBtn = document.getElementById('headerAddItem');
+  const bannerNewMonthBtn = document.getElementById('bannerNewMonthBtn');
+  if (!isCurrentMonth()) {
+    if (notice) notice.style.display = 'flex';
+    if (noticeLabel) noticeLabel.textContent = activeMonthLabel();
+    if (newMonthBtn) newMonthBtn.style.display = 'none';
+    if (addItemBtn) { addItemBtn.disabled = true; addItemBtn.style.opacity = '0.4'; addItemBtn.style.cursor = 'not-allowed'; }
+    if (bannerNewMonthBtn) bannerNewMonthBtn.style.display = 'none';
+  } else {
+    if (notice) notice.style.display = 'none';
+    if (newMonthBtn) newMonthBtn.style.display = '';
+    if (addItemBtn) { addItemBtn.disabled = false; addItemBtn.style.opacity = ''; addItemBtn.style.cursor = ''; }
+    if (bannerNewMonthBtn) bannerNewMonthBtn.style.display = '';
+  }
+
+  const total = items.length;
+  const inStock = items.filter(i => getStatus(i)==='In Stock').length;
+  const lowStock = items.filter(i => getStatus(i)==='Low Stock').length;
+  const noStock = items.filter(i => getStatus(i)==='No Stock').length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Items</div><div class="stat-value">${total}</div><div class="stat-sub">in inventory</div></div>
+    <div class="stat-card c-green"><div class="stat-label">In Stock</div><div class="stat-value">${inStock}</div><div class="stat-sub">sufficient level</div></div>
+    <div class="stat-card c-warn"><div class="stat-label">Low Stock</div><div class="stat-value">${lowStock}</div><div class="stat-sub">below 20% threshold</div></div>
+    <div class="stat-card c-danger"><div class="stat-label">No Stock</div><div class="stat-value">${noStock}</div><div class="stat-sub">needs restocking</div></div>
+  `;
+}
+
+/* ── INVENTORY TABLE ── */
+function renderTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const fStatus = document.getElementById('filterStatus').value;
+  const filtered = items.map((item,idx) => ({item,idx})).filter(({item}) =>
+    item.name.toLowerCase().includes(search) && (!fStatus || getStatus(item)===fStatus)
+  );
+  document.getElementById('rowCount').textContent = `${filtered.length} of ${items.length} items`;
+  const tbody = document.getElementById('tableBody');
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><p>No items found.</p></div></td></tr>`; return; }
+  let sno = 0;
+  tbody.innerHTML = filtered.map(({item,idx}) => {
+    sno++;
+    const oh = calcOnHand(item), pending = calcPending(item), status = getStatus(item);
+    return `<tr>
+      <td class="sno">${sno}</td>
+      <td class="item-name">${escHtml(item.name)}</td>
+      <td class="num">${item.monthly}</td>
+      <td class="num">${item.received}</td>
+      <td class="num" style="color:${pending>0?'var(--warn)':'var(--text3)'};font-weight:${pending>0?600:400}">${pending}</td>
+      <td class="num">${item.carry}</td>
+      <td class="num">${item.used}</td>
+      <td class="num" style="font-weight:600">${oh}</td>
+      <td class="num">${badgeHtml(status)}</td>
+      <td><div class="row-actions">
+        ${isCurrentMonth()
+          ? `<button class="icon-btn" onclick="openEditModal(${idx})" title="Edit item">&#9998;</button>
+             <button class="icon-btn danger" onclick="deleteItem(${idx})" title="Delete item">&#128465;</button>`
+          : `<span class="view-only-badge">&#128065; View Only</span>`
+        }
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── ADD / EDIT ITEM MODAL ── */
+function openAddModal() {
+  if (!isCurrentMonth()) { showToast('Items can only be added for the current month.', 'error'); return; }
+  document.getElementById('modalTitle').textContent = 'Add New Item';
+  document.getElementById('editIndex').value = -1;
+  document.getElementById('fName').value = '';
+  document.getElementById('fMonthly').value = '';
+  document.getElementById('fCarry').value = '';
+  document.getElementById('itemModal').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+function openEditModal(idx) {
+  if (!isCurrentMonth()) { showToast('Editing is not allowed for past months.', 'error'); return; }
+  const item = items[idx];
+  document.getElementById('modalTitle').textContent = 'Edit Item';
+  document.getElementById('editIndex').value = idx;
+  document.getElementById('fName').value = item.name;
+  document.getElementById('fMonthly').value = item.monthly;
+  document.getElementById('fCarry').value = item.carry;
+  document.getElementById('itemModal').classList.add('open');
+}
+function saveItem() {
+  if (!isCurrentMonth()) { showToast('Cannot modify items for past months.', 'error'); closeModal('itemModal'); return; }
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { showToast('Item name is required.', 'error'); return; }
+  const monthly = Math.max(0, parseInt(document.getElementById('fMonthly').value)||0);
+  const carry = Math.max(0, parseInt(document.getElementById('fCarry').value)||0);
+  const idx = parseInt(document.getElementById('editIndex').value);
+  if (idx === -1) {
+    items.push({ name, monthly, received:0, carry, used:0 });
+  } else {
+    items[idx] = { ...items[idx], name, monthly, carry };
+  }
+  saveItems(); renderTable(); renderStats();
+  closeModal('itemModal');
+  showToast(idx===-1 ? 'Item added.' : 'Item updated.', 'success');
+}
+function deleteItem(idx) {
+  if (!isCurrentMonth()) { showToast('Deleting items is not allowed for past months.', 'error'); return; }
+  if (!confirm(`Delete "${items[idx].name}"?`)) return;
+  items.splice(idx, 1);
+  saveItems(); renderTable(); renderStats();
+  showToast('Item deleted.', 'success');
+}
+
+/* ── STOCK TRANSACTION ── */
+function populateTxDropdown() {
+  const sel = document.getElementById('txProduct');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Choose a product —</option>' +
+    items.map((item,i) => `<option value="${i}" ${cur==i?'selected':''}>${escHtml(item.name)}</option>`).join('');
+  if (cur) updateProductPreview(parseInt(cur));
+}
+
+function onTxProductChange() {
+  const idx = parseInt(document.getElementById('txProduct').value);
+  if (isNaN(idx)) { document.getElementById('productPreview').classList.remove('visible'); return; }
+  updateProductPreview(idx);
+}
+
+function updateProductPreview(idx) {
+  const item = items[idx];
+  if (!item) return;
+  const oh = calcOnHand(item);
+  document.getElementById('pvMonthly').textContent = item.monthly;
+  document.getElementById('pvReceived').textContent = item.received;
+  document.getElementById('pvUsed').textContent = item.used;
+  document.getElementById('pvCarry').textContent = item.carry;
+  document.getElementById('pvOnHand').textContent = oh;
+  document.getElementById('pvOnHand').style.color = oh===0 ? 'var(--danger)' : oh < (item.monthly||0)*0.2 ? 'var(--warn)' : 'var(--accent)';
+  document.getElementById('productPreview').classList.add('visible');
+}
+
+function setTxType(type) {
+  txType = type;
+  document.getElementById('btnReceived').className = 'tx-type-btn' + (type==='Received' ? ' active-received' : '');
+  document.getElementById('btnUsed').className = 'tx-type-btn' + (type==='Used' ? ' active-used' : '');
+  clearTxError();
+}
+
+function clearTxError() {
+  document.getElementById('txQtyError').classList.remove('visible');
+  document.getElementById('txUserError').classList.remove('visible');
+}
+
+function showFieldError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.classList.add('visible');
+}
+
+function processTransaction() {
+  if (!isCurrentMonth()) {
+    showToast('Transactions can only be entered for the current month.', 'error');
+    return;
+  }
+  clearTxError();
+  const idxStr = document.getElementById('txProduct').value;
+  if (idxStr === '') { showToast('Please select a product.', 'error'); return; }
+  const idx = parseInt(idxStr);
+  const item = items[idx];
+  const qtyRaw = parseInt(document.getElementById('txQty').value);
+  const user = document.getElementById('txUser').value.trim();
+  const remarks = document.getElementById('txRemarks').value.trim();
+  let valid = true;
+
+  if (!user) { showFieldError('txUserError', 'User name is required.'); valid = false; }
+  if (!qtyRaw || qtyRaw <= 0) { showFieldError('txQtyError', 'Quantity must be greater than 0.'); valid = false; }
+  if (!valid) return;
+
+  const onHand = calcOnHand(item);
+  if (txType === 'Used') {
+    if (qtyRaw > onHand) {
+      showFieldError('txQtyError', `Cannot use ${qtyRaw} units — only ${onHand} on hand.`);
+      return;
+    }
+  }
+
+  // Apply
+  if (txType === 'Received') {
+    items[idx].received = (items[idx].received||0) + qtyRaw;
+  } else {
+    items[idx].used = (items[idx].used||0) + qtyRaw;
+  }
+
+  // Log
+  const entry = {
+    id: Date.now(),
+    productName: item.name,
+    type: txType,
+    qty: qtyRaw,
+    user,
+    remarks,
+    datetime: new Date().toISOString()
+  };
+  history.unshift(entry);
+
+  saveItems(); saveHistory();
+  renderStats(); renderTable();
+  updateProductPreview(idx);
+  renderRecentTx();
+
+  // Reset form
+  document.getElementById('txQty').value = '';
+  document.getElementById('txRemarks').value = '';
+  showToast(`${txType}: ${qtyRaw} × ${item.name}`, 'success');
+}
+
+/* ── RECENT TRANSACTIONS ── */
+function renderRecentTx() {
+  const recent = history.slice(0, 20);
+  document.getElementById('recentTxCount').textContent = `Showing last ${recent.length}`;
+  const tbody = document.getElementById('recentTxBody');
+  if (!recent.length) { tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No transactions yet.</p></div></td></tr>`; return; }
+  tbody.innerHTML = recent.map(e => `<tr>
+    <td style="font-size:12px; color:var(--text2); white-space:nowrap;">${fmtDate(e.datetime)}</td>
+    <td style="font-weight:500; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(e.productName)}</td>
+    <td class="num"><span class="badge tx-${e.type.toLowerCase()}">${escHtml(e.type)}</span></td>
+    <td class="num" style="font-weight:600;">${e.qty}</td>
+    <td style="color:var(--text2);">${escHtml(e.user)}</td>
+    <td style="color:var(--text3); font-size:12px;">${escHtml(e.remarks||'—')}</td>
+  </tr>`).join('');
+}
+
+/* ── HISTORY LOG ── */
+function populateHistoryFilters() {
+  const sel = document.getElementById('historyProductFilter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Products</option>' + items.map(item => `<option value="${escHtml(item.name)}" ${cur===item.name?'selected':''}>${escHtml(item.name)}</option>`).join('');
+}
+
+function renderHistory() {
+  const search = document.getElementById('historySearch').value.toLowerCase();
+  const typeF = document.getElementById('historyTypeFilter').value;
+  const prodF = document.getElementById('historyProductFilter').value;
+  const filtered = history.filter(e =>
+    (!typeF || e.type===typeF) &&
+    (!prodF || e.productName===prodF) &&
+    (!search || e.productName.toLowerCase().includes(search) || (e.user||'').toLowerCase().includes(search) || (e.remarks||'').toLowerCase().includes(search))
+  );
+  document.getElementById('historyCount').textContent = `${filtered.length} record${filtered.length!==1?'s':''}`;
+  const tbody = document.getElementById('historyBody');
+  if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p>No history records found.</p></div></td></tr>`; return; }
+  tbody.innerHTML = filtered.map((e,i) => `<tr>
+    <td class="sno">${filtered.length - i}</td>
+    <td style="font-size:12px; color:var(--text2); white-space:nowrap;">${fmtDate(e.datetime)}</td>
+    <td style="font-weight:500;">${escHtml(e.productName)}</td>
+    <td class="num"><span class="badge tx-${e.type.toLowerCase()}">${escHtml(e.type)}</span></td>
+    <td class="num" style="font-weight:600;">${e.qty}</td>
+    <td>${escHtml(e.user)}</td>
+    <td style="color:var(--text3); font-size:12px;">${escHtml(e.remarks||'—')}</td>
+  </tr>`).join('');
+}
+
+function exportHistory() {
+  if (!history.length) { showToast('No history to export.', 'error'); return; }
+  const header = ['#','Date & Time','Product','Type','Qty','User','Remarks'];
+  const rows = history.map((e,i) => [
+    history.length - i,
+    fmtDate(e.datetime),
+    e.productName,
+    e.type,
+    e.qty,
+    e.user,
+    e.remarks||''
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv = [header.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'stocktrack_history_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+/* ── TRANSACTION LOCK ── */
+function applyTxLock() {
+  const formCard = document.getElementById('txFormCard');
+  if (!formCard) return;
+  if (!isCurrentMonth()) {
+    formCard.classList.add('locked');
+  } else {
+    formCard.classList.remove('locked');
+  }
+}
+
+/* ── CARRY FORWARD ── */
+function openCarryModal() {
+  const nextM = activeMonth.month === 12 ? 1 : activeMonth.month + 1;
+  const nextY = activeMonth.month === 12 ? activeMonth.year + 1 : activeMonth.year;
+  const nextLabel = `${MONTH_NAMES[nextM - 1]} ${nextY}`;
+
+  document.getElementById('carryModalInfo').innerHTML =
+    `Current month: <strong>${activeMonthLabel()}</strong>. Each item's <strong>On-Hand Qty</strong> will become the <strong>Previous Month Carry</strong> for <strong>${nextLabel}</strong>. Received &amp; Used Qty will reset to 0 for the new month.`;
+
+  const rows = items.map(item => {
+    const oh = calcOnHand(item);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <span>${escHtml(item.name)}</span>
+      <span style="font-family:'DM Mono',monospace;color:var(--accent);font-weight:500;">On Hand: ${oh} → Carry</span>
+    </div>`;
+  }).join('');
+  document.getElementById('carryPreview').innerHTML = rows || '<p style="color:var(--text3);font-size:13px;">No items.</p>';
+  document.getElementById('carryModal').classList.add('open');
+}
+
+function applyCarryForward() {
+  // Save current month first
+  saveItems(); saveHistory();
+
+  // Advance to next month
+  const nextM = activeMonth.month === 12 ? 1 : activeMonth.month + 1;
+  const nextY = activeMonth.month === 12 ? activeMonth.year + 1 : activeMonth.year;
+
+  // Build next month items: carry = current on-hand, reset received/used
+  const nextItems = items.map(item => ({ ...item, carry: calcOnHand(item), received: 0, used: 0 }));
+
+  activeMonth = { year: nextY, month: nextM };
+  saveActiveMonth();
+  items = nextItems;
+  history = [];
+  saveItems(); saveHistory();
+
+  renderMonthFilter();
+  renderTable(); renderStats();
+  applyTxLock();
+  closeModal('carryModal');
+  showToast(`New month started: ${activeMonthLabel()}. Carry forward applied.`, 'success');
+}
+
+/* ── UTILS ── */
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); }));
+
+function switchMonth(year, month) {
+  activeMonth = { year: parseInt(year), month: parseInt(month) };
+  saveActiveMonth();
+  loadMonthData();
+  renderStats();
+  renderTable();
+  renderMonthFilter();
+  applyTxLock();
+  if (document.getElementById('tab-transaction').classList.contains('active')) {
+    populateTxDropdown(); renderRecentTx();
+  }
+  if (document.getElementById('tab-history').classList.contains('active')) {
+    populateHistoryFilters(); renderHistory();
+  }
+  showToast(`Viewing ${activeMonthLabel()}`, 'success');
+}
+
+function renderMonthFilter() {
+  const sel = document.getElementById('monthFilter');
+  if (!sel) return;
+  const now = new Date();
+  // Build options: 12 months back + current + 3 months ahead
+  let html = '';
+  for (let offset = -11; offset <= 3; offset++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const y = d.getFullYear(), m = d.getMonth() + 1;
+    const selected = (y === activeMonth.year && m === activeMonth.month) ? 'selected' : '';
+    const isCurrentReal = (y === now.getFullYear() && m === now.getMonth() + 1);
+    html += `<option value="${y}-${m}" ${selected}>${MONTH_NAMES[m-1]} ${y}${isCurrentReal ? ' (Current)' : ''}</option>`;
+  }
+  sel.innerHTML = html;
+}
+
+load(); renderStats(); renderTable(); renderMonthFilter(); applyTxLock();
+</script>
+</body>
+</html>
